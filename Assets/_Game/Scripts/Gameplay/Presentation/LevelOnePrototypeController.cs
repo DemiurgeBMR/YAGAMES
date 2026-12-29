@@ -103,6 +103,13 @@ namespace BaggageRush.Gameplay
                 DrawBaggageButton(baggage, new Rect(x, 1140, 150, 100));
             }
 
+            if (!string.IsNullOrEmpty(_selectedBaggageId) &&
+                !_session.Buffer.Contains(_selectedBaggageId) &&
+                GUI.Button(new Rect(700, 1245, 280, 60), "Убрать в буфер", ButtonStyle()))
+            {
+                StoreSelectedInBuffer();
+            }
+
             GUI.Label(new Rect(55, 1380, 970, 60), "БУФЕР — " + _session.Buffer.Count + " / " + _session.Buffer.Capacity,
                 SectionStyle());
             GUI.Box(new Rect(55, 1450, 970, 210), GUIContent.none, PanelStyle());
@@ -163,6 +170,26 @@ namespace BaggageRush.Gameplay
                 _message = "Выбран " + ColorName(baggage.Color) + " чемодан. Теперь выбери тележку или буфер.";
             }
             GUI.backgroundColor = previous;
+        }
+
+        private void StoreSelectedInBuffer()
+        {
+            if (string.IsNullOrEmpty(_selectedBaggageId))
+                return;
+
+            LevelActionResult result = _session.TryStoreInBuffer(_selectedBaggageId);
+            if (result.Succeeded)
+            {
+                _baggageProgress.Remove(_selectedBaggageId);
+                _selectedBaggageId = null;
+                _message = "Чемодан помещён в буфер.";
+            }
+            else
+            {
+                _message = result.Code == LevelActionCode.BufferFull
+                    ? "Буфер переполнен! Уровень проигран."
+                    : "Не удалось переместить чемодан: " + result.Code;
+            }
         }
 
         private void SendSelectedToCart(int slot)
