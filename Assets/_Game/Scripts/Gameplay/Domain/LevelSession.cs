@@ -39,10 +39,8 @@ namespace BaggageRush.Gameplay
             _upcomingCarts = new Queue<BaggageColor>(_definition.UpcomingCartColors);
             Buffer = new BufferInventory(_definition.BufferCapacity);
 
-            for (int i = 0; i < _definition.StartingCartColors.Count && i < _cartSlots.Length; i++)
-            {
+            for (int i = 0; i < _definition.StartingCartColors.Count; i++)
                 _cartSlots[i] = new FlightCart(i, _definition.StartingCartColors[i], _definition.CartCapacity);
-            }
         }
 
         public void Start()
@@ -178,16 +176,18 @@ namespace BaggageRush.Gameplay
                 return;
             }
 
-            BaggageColor nextColor;
             if (_upcomingCarts.Count > 0)
-                nextColor = _upcomingCarts.Dequeue();
+            {
+                BaggageColor nextColor = _upcomingCarts.Dequeue();
+                _cartSlots[cart.SlotIndex] = new FlightCart(
+                    cart.SlotIndex,
+                    nextColor,
+                    _definition.CartCapacity);
+            }
             else
-                nextColor = cart.Color;
-
-            _cartSlots[cart.SlotIndex] = new FlightCart(
-                cart.SlotIndex,
-                nextColor,
-                _definition.CartCapacity);
+            {
+                _cartSlots[cart.SlotIndex] = null;
+            }
         }
     }
 }
