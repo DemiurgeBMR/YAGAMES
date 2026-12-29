@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace BaggageRush.Gameplay
 {
     /// <summary>
@@ -29,10 +27,8 @@ namespace BaggageRush.Gameplay
                     BaggageColor.Yellow,
                     BaggageColor.Blue,
                     BaggageColor.Red,
-                    BaggageColor.Yellow,
                     BaggageColor.Blue,
-                    BaggageColor.Yellow,
-                    BaggageColor.Blue
+                    BaggageColor.Yellow
                 });
         }
     }
