@@ -29,8 +29,8 @@ namespace BaggageRush.Gameplay
                 throw new ArgumentOutOfRangeException(nameof(bufferCapacity));
             if (targetCompletedFlights <= 0)
                 throw new ArgumentOutOfRangeException(nameof(targetCompletedFlights));
-            if (startingCartColors == null || startingCartColors.Count == 0)
-                throw new ArgumentException("Нужен хотя бы один стартовый рейс.", nameof(startingCartColors));
+            if (startingCartColors == null || startingCartColors.Count == 0 || startingCartColors.Count > 3)
+                throw new ArgumentException("Нужно указать от одного до трёх стартовых рейсов.", nameof(startingCartColors));
             if (upcomingCartColors == null)
                 throw new ArgumentNullException(nameof(upcomingCartColors));
             if (baggageSequence == null)
