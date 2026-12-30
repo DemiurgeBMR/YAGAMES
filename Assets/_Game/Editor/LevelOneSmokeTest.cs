@@ -19,6 +19,7 @@ namespace BaggageRush.EditorTools
                 RunTutorialScenario();
                 RunInvalidDropScenario();
                 RunHeavyBufferScenario();
+                RunManualBufferRejectAndSecondChanceScenario();
 
                 Debug.Log("Baggage Rush: все smoke-тесты прошли успешно.");
                 EditorUtility.DisplayDialog("Проверка пройдена",
@@ -122,6 +123,55 @@ namespace BaggageRush.EditorTools
             Require(session.TryDropInBuffer().Succeeded, "Тяжёлый чемодан не попал в буфер.");
             Require(session.Buffer.UsedUnits == 2 && session.Buffer.FreeUnits == 4,
                 "Неверно посчитана занятость буфера после тяжёлого багажа.");
+        }
+
+
+        static void RunManualBufferRejectAndSecondChanceScenario()
+        {
+            var airports = new List<AirportDefinition> { new AirportDefinition("AER", "Сочи", "#E66D62") };
+            var starting = new List<FlightDefinition> { new FlightDefinition("F-AER-01", "AER") };
+            var upcoming = new List<FlightDefinition> { new FlightDefinition("F-AER-02", "AER") };
+            var baggage = new List<BaggageDefinition>();
+            for (int i = 0; i < 8; i++)
+                baggage.Add(new BaggageDefinition("BUFFER-" + (i + 1).ToString("00"), "AER"));
+
+            var definition = new LevelDefinition("buffer-test", "Сочи", 2, 4, 6, 5,
+                2.5f, 14f, airports, starting, upcoming, baggage);
+            Require(definition.IsValid, "Тестовая конфигурация буфера некорректна.");
+
+            LevelSession session = new LevelSession(definition);
+            session.Start();
+
+            for (int i = 0; i < 6; i++)
+            {
+                session.Advance(2.5f);
+                BaggageItem item = session.FindBaggage("BUFFER-" + (i + 1).ToString("00"));
+                Require(item != null, "Не появился предмет для заполнения буфера.");
+                Require(session.TryBeginDrag(item.Id).Succeeded, "Не удалось взять предмет для буфера.");
+                Require(session.TryDropInBuffer().Succeeded, "Не удалось заполнить очередную ячейку буфера.");
+            }
+
+            session.Advance(2.5f);
+            BaggageItem seventh = session.FindBaggage("BUFFER-07");
+            Require(seventh != null, "Не появился седьмой чемодан.");
+
+            Require(session.TryBeginDrag(seventh.Id).Succeeded, "Не удалось взять седьмой чемодан.");
+            LevelActionResult manualDrop = session.TryDropInBuffer();
+            Require(manualDrop.Code == LevelActionCode.BufferFull, "Ручной сброс в полный буфер должен быть отклонён.");
+            Require(session.Status == LevelStatus.Playing, "Ручной отказ не должен вызывать поражение.");
+            Require(session.FindBaggage(seventh.Id) != null, "Седьмой чемодан не должен потеряться.");
+
+            session.Advance(14f);
+            Require(session.Status == LevelStatus.Lost, "Автоматическое переполнение должно завершить уровень поражением.");
+            Require(session.TryUseSecondChance().Succeeded, "Не удалось активировать второй шанс.");
+            Require(session.Status == LevelStatus.Playing, "Второй шанс должен вернуть уровень в игру.");
+            Require(session.Buffer.Capacity == 7, "Второй шанс должен добавить одну единицу буфера.");
+            Require(session.Buffer.UsedUnits == 0, "После второго шанса видимый буфер должен быть очищен.");
+            Require(session.RefeedQueueCount == 7, "Все шесть предметов буфера и предмет переполнения должны сохраниться.");
+
+            session.Advance(2.5f);
+            Require(session.ConveyorBaggage.Count > 0 && session.ConveyorBaggage[0].Id == "BUFFER-01",
+                "Повторная подача должна начинаться с самого раннего чемодана.");
         }
 
         static void Require(bool condition, string message)
