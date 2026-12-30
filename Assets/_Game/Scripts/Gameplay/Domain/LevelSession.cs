@@ -42,6 +42,7 @@ namespace BaggageRush.Gameplay
         public string ActiveDragBaggageId => _draggedBaggageId;
         public BaggageItem ActiveDragBaggage => HasActiveDrag ? FindBaggage(_draggedBaggageId) : null;
         public int RemainingBaggageCount => _definition.BaggageSequence.Count - _nextBaggageIndex + _refeedQueue.Count;
+        public int RefeedQueueCount => _refeedQueue.Count;
         public BufferInventory Buffer { get; }
         public IReadOnlyList<BaggageItem> ConveyorBaggage => _conveyor.AsReadOnly();
         public IReadOnlyList<FlightCart> CartSlots => Array.AsReadOnly(_cartSlots);
