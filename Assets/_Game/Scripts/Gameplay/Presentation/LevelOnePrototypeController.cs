@@ -275,7 +275,9 @@ namespace BaggageRush.Gameplay
             foreach (BaggageItem baggage in _session.ConveyorBaggage)
             {
                 if (_session.HasActiveDrag && baggage.Id == _session.ActiveDragBaggageId) continue;
-                DrawBaggage(baggage, BagRect(baggage));
+                Rect bagRect = BagRect(baggage);
+                bagRect.x += left;
+                DrawBaggage(baggage, bagRect);
             }
             DrawDraggedBaggage();
 
@@ -292,7 +294,9 @@ namespace BaggageRush.Gameplay
                     unitIndex += baggage.BufferUnits;
                     continue;
                 }
-                DrawBaggage(baggage, BufferItemRect(unitIndex, baggage.BufferUnits));
+                Rect bufferRect = BufferItemRect(unitIndex, baggage.BufferUnits);
+                bufferRect.x += left;
+                DrawBaggage(baggage, bufferRect);
                 unitIndex += baggage.BufferUnits;
             }
 
@@ -377,7 +381,7 @@ namespace BaggageRush.Gameplay
             if (!_session.HasActiveDrag) return;
             BaggageItem baggage = _session.ActiveDragBaggage;
             if (baggage == null) return;
-            DrawBaggage(baggage, new Rect(_dragPointer.x - BagWidth * 0.5f,
+            DrawBaggage(baggage, new Rect(_dragPointer.x + OffsetX - BagWidth * 0.5f,
                 _dragPointer.y - BagHeight * 0.5f, BagWidth, BagHeight));
         }
 
