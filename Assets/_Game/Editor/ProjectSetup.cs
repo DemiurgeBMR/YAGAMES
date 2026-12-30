@@ -10,13 +10,14 @@ using UnityEngine;
 namespace BaggageRush.EditorTools
 {
     /// <summary>
-    /// Настройка проекта и сборка сцен из кода — чтобы проект можно было воспроизвести
-    /// одной командой меню, без ручных кликов в инспекторе.
+    /// Настройка проекта и создание сцен из кода — без ручных кликов в инспекторе.
+    /// Основная сцена не содержит временную диагностическую панель.
     /// </summary>
     public static class ProjectSetup
     {
         const string Menu = "YAGAMES/";
         const string MainScenePath = "Assets/_Game/Scenes/Main.unity";
+        const string DebugScenePath = "Assets/_Game/Scenes/DebugServices.unity";
         const string UiFontPath = "Assets/_Game/Fonts/Rubik-Bold.ttf";
 
         static readonly string[] PlatformDefines = { "YANDEX_GAMES", "RUSTORE", "GOOGLE_PLAY" };
@@ -44,11 +45,12 @@ namespace BaggageRush.EditorTools
             Debug.Log("YAGAMES: настройки WebGL применены (Brotli, стриппинг, 540×960, YANDEX_GAMES).");
         }
 
-        [MenuItem(Menu + "2. Собрать сцену Main", priority = 2)]
+        [MenuItem(Menu + "2. Собрать основную сцену Main", priority = 2)]
         public static void BuildMainScene()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
+            EnsureSceneFolder();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var cameraGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -61,18 +63,34 @@ namespace BaggageRush.EditorTools
             camera.backgroundColor = new Color32(0xdd, 0xe5, 0xee, 0xff);
             cameraGo.AddComponent<AudioListener>();
 
-            var bootstrap = new GameObject("GameBootstrap");
-            bootstrap.AddComponent<GameBootstrap>();
-            var panel = bootstrap.AddComponent<DebugPanel>();
-            var serialized = new SerializedObject(panel);
-            serialized.FindProperty("font").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Font>(UiFontPath);
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            new GameObject("GameBootstrap").AddComponent<GameBootstrap>();
 
-            if (!AssetDatabase.IsValidFolder("Assets/_Game/Scenes"))
-                AssetDatabase.CreateFolder("Assets/_Game", "Scenes");
             EditorSceneManager.SaveScene(scene, MainScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(MainScenePath, true) };
-            Debug.Log($"YAGAMES: сцена {MainScenePath} собрана и добавлена в сборку.");
+            Debug.Log("YAGAMES: основная сцена создана и добавлена в список сцен сборки.");
+        }
+
+        [MenuItem(Menu + "3. Создать диагностическую сцену сервисов", priority = 3)]
+        public static void BuildDebugScene()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+            EnsureSceneFolder();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            new GameObject("GameBootstrap").AddComponent<GameBootstrap>();
+            var panelObject = new GameObject("DebugPanel");
+            var panel = panelObject.AddComponent<DebugPanel>();
+            var serialized = new SerializedObject(panel);
+            var fontProperty = serialized.FindProperty("font");
+            if (fontProperty != null)
+            {
+                fontProperty.objectReferenceValue = AssetDatabase.LoadAssetAtPath<Font>(UiFontPath);
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            EditorSceneManager.SaveScene(scene, DebugScenePath);
+            Debug.Log("YAGAMES: диагностическая сцена создана. Она намеренно не добавлена в список сцен сборки.");
         }
 
         [MenuItem(Menu + "Платформа/Яндекс Игры (WebGL)", priority = 20)]
@@ -84,6 +102,12 @@ namespace BaggageRush.EditorTools
             PlayerPrefs.DeleteKey(PlatformFactory.SaveKey);
             PlayerPrefs.Save();
             Debug.Log("YAGAMES: локальное сохранение удалено.");
+        }
+
+        static void EnsureSceneFolder()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/_Game/Scenes"))
+                AssetDatabase.CreateFolder("Assets/_Game", "Scenes");
         }
 
         static void SetPlatformDefine(NamedBuildTarget target, string define)

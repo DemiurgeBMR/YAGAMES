@@ -5,8 +5,8 @@ using UnityEngine;
 namespace BaggageRush.DebugTools
 {
     /// <summary>
-    /// Временная панель этапа 0 на IMGUI: проверяет сервисы, сохранения и рекламу без игровой сцены.
-    /// Уберём, когда появится настоящий интерфейс.
+    /// Временная панель этапа 0 на IMGUI.
+    /// Размещается только в отдельной диагностической сцене, не в основной игровой сцене.
     /// </summary>
     public sealed class DebugPanel : MonoBehaviour
     {
@@ -23,17 +23,23 @@ namespace BaggageRush.DebugTools
             if (!Services.IsReady) return;
             EnsureStyles();
 
+            var oldMatrix = GUI.matrix;
             var scale = Screen.height / RefHeight;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             var virtualWidth = Screen.width / scale;
             var data = Services.Save.Data;
 
             GUILayout.BeginArea(new Rect((virtualWidth - Width) / 2f, 40f, Width, RefHeight - 80f));
-            GUILayout.Label("Багаж-мастер · этап 0", title);
+            GUILayout.Label("Багаж-мастер · диагностика", title);
             GUILayout.Label($"Площадка: {Services.Platform.Name} · язык: {Services.Platform.Language} · {Services.Platform.Device}", label);
             GUILayout.Label($"Монеты: {data.coins}   Уровень: {data.level}   Пассажиры: {data.passengers}", label);
             GUILayout.Label($"Магнитов: {data.GetBooster(BoosterIds.Magnet)}   Без рекламы: {(data.noAds ? "да" : "нет")}", label);
             GUILayout.Label($"Пауза: {(GamePause.IsPaused ? "да" : "нет")}   Межстраничная доступна: {(Services.Ads.CanShowInterstitial ? "да" : "нет")}", label);
+            GUILayout.Label(
+                Services.Save.IsWriteBlocked
+                    ? "Сохранение защищено: запись заблокирована до явного сброса."
+                    : "Сохранение: запись разрешена.",
+                label);
             GUILayout.Space(16f);
 
             if (GUILayout.Button("Пройти уровень (+50, межстраничная)", button))
@@ -72,8 +78,10 @@ namespace BaggageRush.DebugTools
 
             GUILayout.Space(16f);
             GUILayout.Label($"Последнее событие: {lastEvent}", label);
-            GUILayout.Label("Перезапустите Play Mode — прогресс должен сохраниться.", label);
+            GUILayout.Label("Эта сцена предназначена только для проверки сервисов.", label);
             GUILayout.EndArea();
+
+            GUI.matrix = oldMatrix;
         }
 
         void EnsureStyles()

@@ -5,8 +5,8 @@ namespace BaggageRush.Core
 {
     /// <summary>
     /// Всё, что сохраняется между сессиями. Сериализуется через JsonUtility,
-    /// поэтому только поля и списки (словари JsonUtility не умеет).
-    /// При изменении формата увеличивать CurrentVersion и дописывать миграцию в SaveSystem.
+    /// поэтому используются поля и списки (словари JsonUtility не поддерживает).
+    /// При изменении формата увеличивать CurrentVersion и добавлять миграцию в SaveSystem.
     /// </summary>
     [Serializable]
     public sealed class SaveData
@@ -30,26 +30,73 @@ namespace BaggageRush.Core
         public List<IntEntry> upgrades = new List<IntEntry>();
         public List<IntEntry> boosters = new List<IntEntry>();
 
-        public int GetUpgrade(string id) => Get(upgrades, id);
-        public void SetUpgrade(string id, int value) => Set(upgrades, id, value);
-        public int GetBooster(string id) => Get(boosters, id);
-        public void AddBooster(string id, int amount) => Set(boosters, id, Get(boosters, id) + amount);
+        public int GetUpgrade(string id)
+        {
+            EnsureCollections();
+            return Get(upgrades, id);
+        }
+
+        public void SetUpgrade(string id, int value)
+        {
+            EnsureCollections();
+            Set(upgrades, id, value);
+        }
+
+        public int GetBooster(string id)
+        {
+            EnsureCollections();
+            return Get(boosters, id);
+        }
+
+        public void AddBooster(string id, int amount)
+        {
+            EnsureCollections();
+            Set(boosters, id, Get(boosters, id) + amount);
+        }
+
+        /// <summary>
+        /// Восстанавливает коллекции, отсутствующие в старых/частичных JSON-сохранениях,
+        /// и удаляет некорректные элементы, чтобы чтение и изменение данных были безопасны.
+        /// </summary>
+        internal void EnsureCollections()
+        {
+            if (upgrades == null)
+                upgrades = new List<IntEntry>();
+            if (boosters == null)
+                boosters = new List<IntEntry>();
+
+            upgrades.RemoveAll(entry => entry == null || string.IsNullOrWhiteSpace(entry.key));
+            boosters.RemoveAll(entry => entry == null || string.IsNullOrWhiteSpace(entry.key));
+        }
 
         static int Get(List<IntEntry> list, string key)
         {
-            foreach (var e in list)
-                if (e.key == key) return e.value;
+            if (list == null || string.IsNullOrWhiteSpace(key))
+                return 0;
+
+            foreach (var entry in list)
+            {
+                if (entry != null && entry.key == key)
+                    return entry.value;
+            }
+
             return 0;
         }
 
         static void Set(List<IntEntry> list, string key, int value)
         {
-            foreach (var e in list)
+            if (list == null || string.IsNullOrWhiteSpace(key))
+                return;
+
+            foreach (var entry in list)
             {
-                if (e.key != key) continue;
-                e.value = value;
+                if (entry == null || entry.key != key)
+                    continue;
+
+                entry.value = value;
                 return;
             }
+
             list.Add(new IntEntry { key = key, value = value });
         }
     }
